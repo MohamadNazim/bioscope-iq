@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Building2, CheckCircle2, Clock, Globe, MapPin } from 'lucide-react';
+import { Building2, CheckCircle2, Clock, Globe, MapPin, X } from 'lucide-react';
 import { VERIFIED_HOSPITAL_SITES } from '../../data/hospitalSites';
 import { STREAM_METADATA } from '../../data/streams';
 import { useBioScope } from '../../store/BioScopeContext';
 
+type HospitalSiteRecord = (typeof VERIFIED_HOSPITAL_SITES)[number];
+
 export function SiteShortlist() {
-  const { selectedStream, selectedIndication, targetRegion, theme } = useBioScope();
+  const { selectedStream, selectedIndication, targetRegion } = useBioScope();
   const [showAllRegions, setShowAllRegions] = useState(false);
+  const [selectedSite, setSelectedSite] = useState<HospitalSiteRecord | null>(null);
 
   const filteredSites = useMemo(() => {
     return VERIFIED_HOSPITAL_SITES.filter((site) => {
@@ -29,16 +32,16 @@ export function SiteShortlist() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-emerald-500" />
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-50">
+            <Building2 className="w-5 h-5 text-[#116549]" />
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0A2540]">
               Verified Recruiting Hospital Site Shortlist{' '}
-              <span className="font-mono-tabular text-sm font-semibold text-slate-500 dark:text-slate-400">
+              <span className="font-mono-tabular text-sm font-semibold text-[#5A6772]">
                 ({filteredSites.length})
               </span>
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Assay-qualified clinical centers including NIMHANS Bengaluru, AIIMS New Delhi, CMC Vellore, Mayo Clinic &amp; Charité Berlin.
+          <p className="text-xs sm:text-sm text-[#5A6772] mt-0.5">
+            Click any hospital center to inspect assay readiness, supported indications, and trial capacity.
           </p>
         </div>
 
@@ -46,7 +49,7 @@ export function SiteShortlist() {
           <button
             type="button"
             onClick={() => setShowAllRegions((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-300/70 dark:hover:bg-slate-700 self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-[#0A2540] border border-[#CBD5E1] hover:bg-slate-200 self-start sm:self-auto"
           >
             <Globe className="w-3.5 h-3.5" />
             {showAllRegions ? `Filter to ${targetRegion} Only` : 'Show All Global Sites'}
@@ -55,13 +58,13 @@ export function SiteShortlist() {
       </div>
 
       {filteredSites.length === 0 ? (
-        <div className="py-8 text-center text-sm text-slate-600 dark:text-slate-400">
+        <div className="py-8 text-center text-sm text-[#5A6772]">
           No verified hospital sites match the current region/indication filter.{' '}
           {targetRegion !== 'Global' && !showAllRegions && (
             <button
               type="button"
               onClick={() => setShowAllRegions(true)}
-              className="text-blue-600 dark:text-blue-400 font-semibold underline ml-1"
+              className="text-[#116549] font-semibold underline ml-1"
             >
               Show all global sites
             </button>
@@ -72,70 +75,108 @@ export function SiteShortlist() {
           {filteredSites.map((site) => (
             <article
               key={site.id}
-              className="rounded-xl p-4 bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
+              onClick={() => setSelectedSite(site)}
+              className="rounded-xl p-4 bg-[#E3F3EB] border border-[#95CEB3] border-l-4 border-l-[#0B4D37] hover:bg-[#D7EEE3] hover:border-[#0B4D37] cursor-pointer flex flex-col justify-between gap-3 transition-all"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div>
-                    <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
-                      {site.name}
-                    </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>
-                        {site.city}, {site.country}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
-                    {site.activeBiomarkerTrials} trials
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
-                  {site.streams.map((s) => {
-                    const meta = STREAM_METADATA[s];
-                    const accent = theme === 'dark' ? meta.darkAccent : meta.lightText;
-                    const bg = theme === 'dark' ? meta.badgeBgDark : meta.badgeBgLight;
-                    return (
-                      <span
-                        key={s}
-                        className="px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                        style={{ backgroundColor: bg, color: accent }}
-                      >
-                        {meta.shortLabel}
-                      </span>
-                    );
-                  })}
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 block">
-                    Assay Readiness
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {site.assayReadiness.map((assay) => (
-                      <span
-                        key={assay}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono-tabular bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
-                      >
-                        <CheckCircle2 className="w-3 h-3 text-teal-500" />
-                        {assay}
-                      </span>
-                    ))}
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-sm sm:text-base font-bold text-[#0A2540]">
+                    {site.name}
+                  </h3>
+                  <div className="flex items-center gap-1.5 text-xs text-[#334155] mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#0B4D37]" />
+                    <span>
+                      {site.city}, {site.country}
+                    </span>
                   </div>
                 </div>
+                <span className="font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-[#0B4D37] text-white shrink-0">
+                  {site.activeBiomarkerTrials} trials
+                </span>
               </div>
 
-              <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                <span className="font-medium">{site.accreditation}</span>
-                <span className="font-mono-tabular inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
+              <div className="pt-2 border-t border-[#95CEB3] flex items-center justify-between text-xs">
+                <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[#334155]">
+                  <Clock className="w-3 h-3 text-[#0B4D37]" />
                   Verified: {site.lastVerified}
+                </span>
+                <span className="font-semibold text-[#0B4D37]">
+                  Inspect details →
                 </span>
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {/* Hospital Site Detail Modal */}
+      {selectedSite && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSelectedSite(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl rounded-2xl bg-white border border-[#CBD5E1] shadow-2xl p-6 space-y-4"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#116549]">
+                  <MapPin className="w-3.5 h-3.5" />
+                  {selectedSite.city}, {selectedSite.country}
+                </div>
+                <h3 className="font-display text-xl font-bold text-[#0A2540] mt-1">
+                  {selectedSite.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedSite(null)}
+                className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {selectedSite.streams.map((sId) => {
+                const meta = STREAM_METADATA[sId];
+                return (
+                  <span
+                    key={sId}
+                    className="px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                    style={{ backgroundColor: `${meta.darkAccent}15`, color: meta.lightText }}
+                  >
+                    {meta.shortLabel}
+                  </span>
+                );
+              })}
+            </div>
+
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A6772] mb-2">
+                Assay &amp; Diagnostic Readiness
+              </h4>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedSite.assayReadiness.map((assay) => (
+                  <span
+                    key={assay}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#EDF7F2] text-[#0A2540] border border-[#B7DFCB]"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#116549]" />
+                    {assay}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[#E3E8EF] flex items-center justify-between text-xs font-mono-tabular text-[#5A6772]">
+              <span>Active Biomarker Trials: <strong>{selectedSite.activeBiomarkerTrials}</strong></span>
+              <span>Verified: {selectedSite.lastVerified}</span>
+            </div>
+          </div>
         </div>
       )}
     </section>

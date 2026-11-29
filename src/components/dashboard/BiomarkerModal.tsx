@@ -178,6 +178,48 @@ export function BiomarkerModal() {
             </div>
           </div>
 
+          {/* Enabling Drivers */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {selectedBiomarker.enablingDrivers.map((driver) => (
+              <span
+                key={driver}
+                className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#E3F3EB] text-[#0B4D37] border border-[#95CEB3]"
+              >
+                {driver}
+              </span>
+            ))}
+          </div>
+
+          {/* 5-Stage Development Pipeline Mapping */}
+          <div className="rounded-xl p-4 bg-slate-50 border border-slate-200 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[#0A2540]">
+                Development Pipeline Mapping
+              </h3>
+              <span className="font-mono-tabular text-[11px] text-[#5A6772]">
+                {selectedBiomarker.activeTrials} active trials
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-2 text-center">
+              {(
+                [
+                  { label: 'Preclinical', val: selectedBiomarker.pipelineStages.preclinical, bg: 'bg-slate-200 text-slate-800' },
+                  { label: 'Phase 1', val: selectedBiomarker.pipelineStages.phase1, bg: 'bg-sky-100 text-sky-900' },
+                  { label: 'Phase 2', val: selectedBiomarker.pipelineStages.phase2, bg: 'bg-blue-100 text-blue-900' },
+                  { label: 'Phase 3', val: selectedBiomarker.pipelineStages.phase3, bg: 'bg-emerald-100 text-emerald-900' },
+                  { label: 'Approved/CDx', val: selectedBiomarker.pipelineStages.approved, bg: 'bg-[#0B4D37] text-white' },
+                ] as const
+              ).map((st) => (
+                <div key={st.label} className="space-y-1">
+                  <div className={`rounded-lg py-1.5 font-mono-tabular text-sm font-bold ${st.bg}`}>
+                    {st.val}
+                  </div>
+                  <div className="text-[10px] font-medium text-[#5A6772] truncate">{st.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* 5-Factor Momentum Breakdown */}
           <div className="space-y-2.5">
             <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">

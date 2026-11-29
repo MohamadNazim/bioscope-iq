@@ -42,6 +42,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 09:00 ET',
     sourceCount: 18,
     keyLeadTrial: 'NCT05457049',
+    pipelineStages: { preclinical: 14, phase1: 28, phase2: 58, phase3: 34, approved: 8 },
+    enablingDrivers: ['Multi-Omics', 'Immunotherapy', 'Modern Trial Design'],
   },
   {
     id: 'ai-comp-path',
@@ -83,6 +85,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 08:45 ET',
     sourceCount: 14,
     keyLeadTrial: 'NCT05912894',
+    pipelineStages: { preclinical: 11, phase1: 16, phase2: 26, phase3: 12, approved: 3 },
+    enablingDrivers: ['AI/ML', 'Immunotherapy', 'Modern Trial Design'],
   },
   {
     id: 'cfdna-methylation',
@@ -124,6 +128,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 27, 2026 · 21:15 ET',
     sourceCount: 12,
     keyLeadTrial: 'NCT05155605',
+    pipelineStages: { preclinical: 9, phase1: 12, phase2: 20, phase3: 11, approved: 2 },
+    enablingDrivers: ['AI/ML', 'Multi-Omics'],
   },
   {
     id: 'ctcs-ev-rna',
@@ -165,6 +171,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 27, 2026 · 16:30 ET',
     sourceCount: 11,
     keyLeadTrial: 'NCT05601427',
+    pipelineStages: { preclinical: 8, phase1: 12, phase2: 14, phase3: 5, approved: 0 },
+    enablingDrivers: ['Multi-Omics', 'Modern Trial Design'],
   },
   {
     id: 'cart-persistence',
@@ -206,6 +214,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 07:10 ET',
     sourceCount: 15,
     keyLeadTrial: 'NCT05801234',
+    pipelineStages: { preclinical: 6, phase1: 22, phase2: 24, phase3: 7, approved: 2 },
+    enablingDrivers: ['CGT', 'Immunotherapy'],
   },
 
   // ================= NEUROLOGY & CNS (8 — STRICT ALZHEIMER'S VS MIGRAINE ISOLATION) =================
@@ -249,6 +259,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 09:00 ET',
     sourceCount: 22,
     keyLeadTrial: 'NCT05744401',
+    pipelineStages: { preclinical: 10, phase1: 18, phase2: 34, phase3: 22, approved: 4 },
+    enablingDrivers: ['AI/ML', 'Modern Trial Design'],
   },
   {
     id: 'aria-quant-mri',
@@ -290,6 +302,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 27, 2026 · 19:40 ET',
     sourceCount: 13,
     keyLeadTrial: 'NCT05882110',
+    pipelineStages: { preclinical: 5, phase1: 10, phase2: 18, phase3: 12, approved: 2 },
+    enablingDrivers: ['AI/ML', 'Modern Trial Design'],
   },
   {
     id: 'digital-cog-speech',
@@ -331,6 +345,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 06:20 ET',
     sourceCount: 10,
     keyLeadTrial: 'NCT06024188',
+    pipelineStages: { preclinical: 7, phase1: 9, phase2: 13, phase3: 5, approved: 0 },
+    enablingDrivers: ['AI/ML', 'Modern Trial Design'],
   },
   {
     id: 'alpha-syn-saa',
@@ -372,6 +388,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 27, 2026 · 18:00 ET',
     sourceCount: 14,
     keyLeadTrial: 'NCT05901122',
+    pipelineStages: { preclinical: 8, phase1: 11, phase2: 15, phase3: 6, approved: 1 },
+    enablingDrivers: ['Multi-Omics', 'Modern Trial Design'],
   },
   {
     id: 'plasma-cgrp',
@@ -413,6 +431,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 26, 2026 · 15:10 ET',
     sourceCount: 9,
     keyLeadTrial: 'NCT05719044',
+    pipelineStages: { preclinical: 4, phase1: 6, phase2: 10, phase3: 6, approved: 0 },
+    enablingDrivers: ['Multi-Omics'],
   },
   {
     id: 'wearable-migraine',
@@ -454,6 +474,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 27, 2026 · 11:20 ET',
     sourceCount: 7,
     keyLeadTrial: 'NCT06110492',
+    pipelineStages: { preclinical: 3, phase1: 5, phase2: 8, phase3: 3, approved: 0 },
+    enablingDrivers: ['AI/ML', 'Modern Trial Design'],
   },
   {
     id: 'pain-network-mri',
@@ -495,6 +517,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 25, 2026 · 14:05 ET',
     sourceCount: 6,
     keyLeadTrial: 'NCT05582310',
+    pipelineStages: { preclinical: 4, phase1: 4, phase2: 5, phase3: 1, approved: 0 },
+    enablingDrivers: ['AI/ML'],
   },
   {
     id: 'biomiga-methylation',
@@ -536,6 +560,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 24, 2026 · 10:30 ET',
     sourceCount: 5,
     keyLeadTrial: 'NCT05991820',
+    pipelineStages: { preclinical: 1, phase1: 1, phase2: 1, phase3: 0, approved: 0 },
+    enablingDrivers: ['Multi-Omics'],
   },
 
   // ================= CARDIOMETABOLIC (2) =================
@@ -579,6 +605,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 08:15 ET',
     sourceCount: 16,
     keyLeadTrial: 'NCT05663201',
+    pipelineStages: { preclinical: 10, phase1: 16, phase2: 28, phase3: 16, approved: 2 },
+    enablingDrivers: ['AI/ML', 'Multi-Omics', 'Modern Trial Design'],
   },
   {
     id: 'cgm-metabolic',
@@ -620,6 +648,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 07:50 ET',
     sourceCount: 15,
     keyLeadTrial: 'NCT05841902',
+    pipelineStages: { preclinical: 8, phase1: 18, phase2: 38, phase3: 26, approved: 5 },
+    enablingDrivers: ['AI/ML', 'Modern Trial Design'],
   },
 
   // ================= IMMUNOLOGY & AUTOIMMUNE (3) =================
@@ -663,6 +693,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 08:05 ET',
     sourceCount: 11,
     keyLeadTrial: 'NCT06038460',
+    pipelineStages: { preclinical: 5, phase1: 14, phase2: 10, phase3: 2, approved: 0 },
+    enablingDrivers: ['CGT', 'Immunotherapy'],
   },
   {
     id: 'spatial-ifn-sig',
@@ -704,6 +736,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 27, 2026 · 17:45 ET',
     sourceCount: 10,
     keyLeadTrial: 'NCT05779204',
+    pipelineStages: { preclinical: 7, phase1: 8, phase2: 11, phase3: 3, approved: 0 },
+    enablingDrivers: ['Multi-Omics', 'Immunotherapy'],
   },
   {
     id: 'gut-microbiome-immune',
@@ -745,6 +779,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 27, 2026 · 13:15 ET',
     sourceCount: 12,
     keyLeadTrial: 'NCT05692108',
+    pipelineStages: { preclinical: 9, phase1: 12, phase2: 17, phase3: 5, approved: 1 },
+    enablingDrivers: ['Multi-Omics', 'Immunotherapy'],
   },
 
   // ================= RARE & GENETIC (2) =================
@@ -788,6 +824,8 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 08:30 ET',
     sourceCount: 14,
     keyLeadTrial: 'NCT05814519',
+    pipelineStages: { preclinical: 6, phase1: 14, phase2: 18, phase3: 10, approved: 4 },
+    enablingDrivers: ['CGT', 'Modern Trial Design'],
   },
   {
     id: 'sv95c-dmd',
@@ -829,5 +867,7 @@ export const CURATED_BIOMARKERS: Biomarker[] = [
     dataUpdatedAt: 'Nov 28, 2026 · 07:40 ET',
     sourceCount: 9,
     keyLeadTrial: 'NCT05429372',
+    pipelineStages: { preclinical: 2, phase1: 4, phase2: 7, phase3: 4, approved: 1 },
+    enablingDrivers: ['CGT', 'Modern Trial Design'],
   },
 ];

@@ -11,7 +11,16 @@ export function KPIRibbon() {
     lastSyncedLabel,
   } = useBioScope();
 
-  const totalActiveTrials = filteredBiomarkers.reduce((sum, b) => sum + b.activeTrials, 0);
+  const getRegionalTrials = (b: (typeof filteredBiomarkers)[number]) => {
+    if (targetRegion === 'Global') return b.activeTrials;
+    const share = b.regionalShares[targetRegion] ?? 0;
+    return Math.round(b.activeTrials * (share / 100));
+  };
+
+  const totalActiveTrials = filteredBiomarkers.reduce(
+    (sum, b) => sum + getRegionalTrials(b),
+    0
+  );
   const topBiomarker = filteredBiomarkers[0] ?? null;
 
   const avgUsEuShare =
@@ -45,8 +54,8 @@ export function KPIRibbon() {
       {/* KPI 1: Active Trials */}
       <div className="bio-glass-card rounded-2xl p-4">
         <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400">
-          <span>Active Clinical Trials</span>
-          <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          <span>{targetRegion === 'Global' ? 'Active Clinical Trials' : `${targetRegion} Active Trials`}</span>
+          <Activity className="w-4 h-4 text-[#0070B8] dark:text-blue-400" />
         </div>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="font-mono-tabular text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-50">
@@ -65,10 +74,10 @@ export function KPIRibbon() {
       <div className="bio-glass-card rounded-2xl p-4">
         <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400">
           <span>Top Emerging Biomarker</span>
-          <Award className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+          <Award className="w-4 h-4 text-[#0066B2]" />
         </div>
         <div className="mt-2 flex items-baseline justify-between gap-2">
-          <span className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 truncate">
+          <span className="font-display text-base sm:text-lg font-bold text-[#0A2540] truncate">
             {topBiomarker
               ? audienceMode === 'simple'
                 ? topBiomarker.simpleName
@@ -76,7 +85,7 @@ export function KPIRibbon() {
               : 'No match'}
           </span>
           {topBiomarker && (
-            <span className="font-mono-tabular text-lg font-bold text-purple-700 dark:text-purple-300 shrink-0">
+            <span className="font-mono-tabular text-lg font-bold text-[#0066B2] shrink-0">
               {topBiomarker.momentumScore}
             </span>
           )}

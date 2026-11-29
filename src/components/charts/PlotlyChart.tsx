@@ -8,7 +8,9 @@ export interface PlotlyClickPoint {
   z?: unknown;
   text?: string;
   pointIndex?: number;
+  pointNumber?: number;
   curveNumber?: number;
+  data?: { customdata?: unknown[] };
 }
 
 export interface PlotlyClickEvent {

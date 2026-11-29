@@ -85,7 +85,7 @@ export const CURATED_RESEARCH_FILES: ResearchFileRecord[] = [
     updatedDisplay: 'Updated: 2026-11-26 18:42 UTC',
     freshness: 'fresh',
     isStaleUnknown: false,
-    summary: 'Prospective randomized trial evaluating ctDNA clearance kinetics as a surrogate decision gate for adjuvant immunotherapy duration.',
+    summary: 'Prospective adaptive umbrella/basket trial evaluating ctDNA clearance kinetics as a surrogate decision gate for adjuvant immunotherapy duration.',
     url: 'https://clinicaltrials.gov/study/NCT05457049',
   },
   {

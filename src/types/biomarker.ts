@@ -60,6 +60,21 @@ export interface StreamMeta {
   }[];
 }
 
+export type EnablingDriver =
+  | 'AI/ML'
+  | 'Multi-Omics'
+  | 'Immunotherapy'
+  | 'CGT'
+  | 'Modern Trial Design';
+
+export interface PipelineStages {
+  preclinical: number;
+  phase1: number;
+  phase2: number;
+  phase3: number;
+  approved: number;
+}
+
 export interface Biomarker {
   id: string;
   stream: TherapeuticStreamId;
@@ -86,6 +101,8 @@ export interface Biomarker {
   dataUpdatedAt: string; // e.g., "Nov 28, 2026 · 09:00 ET"
   sourceCount: number;
   keyLeadTrial: string;
+  pipelineStages: PipelineStages;
+  enablingDrivers: EnablingDriver[];
 }
 
 export interface ResearchFileRecord {

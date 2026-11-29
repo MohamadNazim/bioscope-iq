@@ -1,291 +1,418 @@
-import { useMemo, useState } from 'react';
-import { Box, Grid2X2, MousePointerClick } from 'lucide-react';
+import { Suspense, useMemo, useState } from 'react';
+import { Html, Line, OrbitControls } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
+import { ArrowUpDown, LineChart, MousePointerClick, Table2 } from 'lucide-react';
+import { CURATED_BIOMARKERS } from '../../data/biomarkers';
 import { STREAM_LIST, STREAM_METADATA } from '../../data/streams';
+import { computeMomentumScore } from '../../services/scoringEngine';
 import { ScoredBiomarker, useBioScope } from '../../store/BioScopeContext';
-import { PlotlyChart, PlotlyClickPoint } from './PlotlyChart';
+
+type SortKey = 'momentum' | 'trials' | 'velocity' | 'maturity' | 'access';
+
+const GRAPH_SERIES_COLORS: Record<string, string> = {
+  oncology: '#0066B2',        // Clinical Blue
+  neurology: '#0B4D37',       // Forest Green
+  cardiometabolic: '#0D9488', // Medical Teal
+  immunology: '#B91C1C',      // Clinical Crimson
+  rare: '#B45309',            // Warm Ochre
+};
+
+function MathXYGraph3DScene({
+  biomarkers,
+  onSelect,
+}: {
+  biomarkers: ScoredBiomarker[];
+  onSelect: (b: ScoredBiomarker) => void;
+}) {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  // Map 0..100 values onto a 0..4.0 mathematical X-Y coordinate plane
+  const toAxisCoord = (val: number) => (Math.max(0, Math.min(100, val)) / 100) * 4.0;
+  const ticks = [20, 40, 60, 80, 100];
+
+  // Group by stream along X (Velocity) vs Y (Momentum Score) with slight Z-depth separation
+  const streamLines = useMemo(() => {
+    return STREAM_LIST.map((stream, sIdx) => {
+      const items = biomarkers
+        .filter((b) => b.stream === stream.id)
+        .sort((a, b) => a.factors.velocity - b.factors.velocity);
+      const z = (sIdx - (STREAM_LIST.length - 1) / 2) * 0.45;
+      const points: [number, number, number][] = items.map((b) => [
+        toAxisCoord(b.factors.velocity),
+        toAxisCoord(b.momentumScore),
+        z,
+      ]);
+      return { stream, items, points, z };
+    }).filter((g) => g.items.length > 0);
+  }, [biomarkers]);
+
+  return (
+    <group position={[-2.0, -1.9, 0]}>
+      {/* X-Axis Line (0 -> 100 Trial Velocity) */}
+      <Line points={[[0, 0, 0], [4.2, 0, 0]]} color="#0A2540" lineWidth={2.5} />
+      <Html position={[4.45, 0, 0]} center distanceFactor={6.5} style={{ pointerEvents: 'none' }}>
+        <span className="text-[11px] font-bold text-[#0A2540] whitespace-nowrap">
+          X: Velocity
+        </span>
+      </Html>
+
+      {/* Y-Axis Line (0 -> 100 Momentum Score) */}
+      <Line points={[[0, 0, 0], [0, 4.2, 0]]} color="#0A2540" lineWidth={2.5} />
+      <Html position={[0, 4.45, 0]} center distanceFactor={6.5} style={{ pointerEvents: 'none' }}>
+        <span className="text-[11px] font-bold text-[#0A2540] whitespace-nowrap">
+          Y: Momentum
+        </span>
+      </Html>
+
+      {/* Origin Label (0, 0) */}
+      <Html position={[-0.22, -0.22, 0]} center distanceFactor={6.5} style={{ pointerEvents: 'none' }}>
+        <span className="text-[10px] font-mono-tabular font-semibold text-[#5A6772]">0</span>
+      </Html>
+
+      {/* Mathematical X-Y Gridlines & Numbered Ticks */}
+      {ticks.map((t) => {
+        const c = toAxisCoord(t);
+        return (
+          <group key={t}>
+            {/* Vertical gridline */}
+            <Line points={[[c, 0, -1.0], [c, 4.0, -1.0]]} color="#E2E8F0" lineWidth={1} />
+            <Html position={[c, -0.24, 0]} center distanceFactor={6.5} style={{ pointerEvents: 'none' }}>
+              <span className="text-[10px] font-mono-tabular font-semibold text-[#5A6772]">{t}</span>
+            </Html>
+
+            {/* Horizontal gridline */}
+            <Line points={[[0, c, -1.0], [4.0, c, -1.0]]} color="#E2E8F0" lineWidth={1} />
+            <Html position={[-0.28, c, 0]} center distanceFactor={6.5} style={{ pointerEvents: 'none' }}>
+              <span className="text-[10px] font-mono-tabular font-semibold text-[#5A6772]">{t}</span>
+            </Html>
+          </group>
+        );
+      })}
+
+      {/* Differentiable 3D Line Trajectories per Therapeutic Stream */}
+      {streamLines.map(({ stream, items, points }) => {
+        const seriesColor = GRAPH_SERIES_COLORS[stream.id] ?? stream.darkAccent;
+        return (
+          <group key={stream.id}>
+            {points.length >= 2 && (
+              <Line points={points} color={seriesColor} lineWidth={2.5} />
+            )}
+
+            {items.map((b, i) => {
+              const pos = points[i];
+              const isHovered = hoveredId === b.id;
+
+              return (
+                <group key={b.id} position={pos}>
+                  <mesh
+                    onPointerOver={(e) => {
+                      e.stopPropagation();
+                      setHoveredId(b.id);
+                      document.body.style.cursor = 'pointer';
+                    }}
+                    onPointerOut={(e) => {
+                      e.stopPropagation();
+                      setHoveredId(null);
+                      document.body.style.cursor = 'auto';
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelect(b);
+                    }}
+                    scale={isHovered ? 1.55 : 1}
+                  >
+                    <sphereGeometry args={[0.048, 20, 16]} />
+                    <meshStandardMaterial
+                      color={seriesColor}
+                      emissive={seriesColor}
+                      emissiveIntensity={isHovered ? 0.45 : 0.12}
+                      roughness={0.35}
+                    />
+                  </mesh>
+
+                  {isHovered && (
+                    <Html position={[0, 0.28, 0]} center distanceFactor={5.2} style={{ pointerEvents: 'none' }}>
+                      <div className="w-56 rounded-xl p-3 bg-white/98 border border-slate-200 shadow-xl text-[#0A2540]">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-xs font-bold truncate">{b.clinicalName}</span>
+                          <span className="font-mono-tabular text-xs font-bold shrink-0" style={{ color: seriesColor }}>
+                            {b.momentumScore}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#5A6772] mb-1">
+                          {stream.shortLabel} · X: {b.factors.velocity} · Y: {b.momentumScore}
+                        </div>
+                        <div className="text-[10px] font-semibold" style={{ color: seriesColor }}>
+                          Click point to inspect details →
+                        </div>
+                      </div>
+                    </Html>
+                  )}
+                </group>
+              );
+            })}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
 
 export function BiomarkerCube3D() {
-  const { filteredBiomarkers, audienceMode, theme, setSelectedBiomarker } = useBioScope();
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  const { filteredBiomarkers, targetRegion, weights, setSelectedBiomarker } = useBioScope();
+  const [viewMode, setViewMode] = useState<'3d' | 'table'>('3d');
+  const [sortBy, setSortBy] = useState<SortKey>('momentum');
+  const [sortDesc, setSortDesc] = useState<boolean>(true);
 
-  const isDark = theme === 'dark';
-  const textColor = isDark ? '#E2E8F0' : '#1E293B';
-  const gridColor = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(15, 23, 42, 0.12)';
-  const bgColor = 'rgba(0,0,0,0)';
-
-  const biomarkerMap = useMemo(() => {
-    const map = new Map<string, ScoredBiomarker>();
-    filteredBiomarkers.forEach((b) => map.set(b.id, b));
-    return map;
-  }, [filteredBiomarkers]);
-
-  const traces = useMemo(() => {
+  const leadershipRows = useMemo(() => {
     return STREAM_LIST.map((stream) => {
-      const items = filteredBiomarkers.filter((b) => b.stream === stream.id);
-      if (items.length === 0) return null;
+      const items = CURATED_BIOMARKERS.filter((b) => b.stream === stream.id);
+      const count = items.length || 1;
+      const avgMomentum =
+        Math.round(
+          (items.reduce((sum, b) => sum + computeMomentumScore(b, weights), 0) / count) * 10
+        ) / 10;
+      const totalTrials = items.reduce((sum, b) => sum + b.activeTrials, 0);
+      const lateStageDepth = items.reduce(
+        (sum, b) => sum + b.pipelineStages.phase3 + b.pipelineStages.approved,
+        0
+      );
+      const driverCounts = new Map<string, number>();
+      items.forEach((b) =>
+        b.enablingDrivers.forEach((d) => driverCounts.set(d, (driverCounts.get(d) ?? 0) + 1))
+      );
+      const leadingDriver =
+        [...driverCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'AI/ML';
+      return { stream, avgMomentum, totalTrials, lateStageDepth, leadingDriver, count: items.length };
+    }).sort((a, b) => b.avgMomentum - a.avgMomentum);
+  }, [weights]);
 
-      const labels = items.map((b) =>
-        audienceMode === 'simple' ? b.simpleName : b.clinicalName
-      );
-      const sizes = items.map((b) =>
-        Math.max(10, Math.min(34, 8 + Math.sqrt(b.activeTrials) * 3.1))
-      );
-      const hoverTexts = items.map(
-        (b, idx) =>
-          `<b>${labels[idx]}</b><br>` +
-          `Stream: ${stream.label}<br>` +
-          `Indication: ${b.indication}<br>` +
-          `Momentum: <b>${b.momentumScore}</b>/100<br>` +
-          `Velocity: ${b.factors.velocity} · Maturity: ${b.factors.maturity} · Access: ${b.factors.regionalAccess}<br>` +
-          `Active Trials: ${b.activeTrials}<br>` +
-          `<i>Click marker to inspect details</i>`
-      );
-
-      if (viewMode === '3d') {
-        return {
-          type: 'scatter3d',
-          mode: 'markers',
-          name: stream.shortLabel,
-          x: items.map((b) => b.factors.velocity),
-          y: items.map((b) => b.factors.maturity),
-          z: items.map((b) => b.factors.regionalAccess),
-          customdata: items.map((b) => b.id),
-          text: hoverTexts,
-          hoverinfo: 'text',
-          marker: {
-            size: sizes,
-            color: stream.darkAccent,
-            opacity: 0.9,
-            line: {
-              color: isDark ? '#0F172A' : '#FFFFFF',
-              width: 1.5,
-            },
-          },
-        };
+  const sortedRows = useMemo(() => {
+    const copy = [...filteredBiomarkers];
+    copy.sort((a, b) => {
+      let valA = a.momentumScore;
+      let valB = b.momentumScore;
+      if (sortBy === 'trials') {
+        valA = a.activeTrials;
+        valB = b.activeTrials;
+      } else if (sortBy === 'velocity') {
+        valA = a.factors.velocity;
+        valB = b.factors.velocity;
+      } else if (sortBy === 'maturity') {
+        valA = a.factors.maturity;
+        valB = b.factors.maturity;
+      } else if (sortBy === 'access') {
+        valA = a.factors.regionalAccess;
+        valB = b.factors.regionalAccess;
       }
+      return sortDesc ? valB - valA : valA - valB;
+    });
+    return copy;
+  }, [filteredBiomarkers, sortBy, sortDesc]);
 
-      return {
-        type: 'scatter',
-        mode: 'markers+text',
-        name: stream.shortLabel,
-        x: items.map((b) => b.factors.velocity),
-        y: items.map((b) => b.factors.maturity),
-        customdata: items.map((b) => b.id),
-        text: items.map((b) =>
-          (audienceMode === 'simple' ? b.simpleName : b.clinicalName).slice(0, 22)
-        ),
-        textposition: 'top center',
-        textfont: {
-          size: 10,
-          color: textColor,
-          family: 'Inter, sans-serif',
-        },
-        hovertext: hoverTexts,
-        hoverinfo: 'text',
-        marker: {
-          size: sizes.map((s) => s * 1.15),
-          color: stream.darkAccent,
-          opacity: 0.88,
-          line: {
-            color: isDark ? '#0F172A' : '#FFFFFF',
-            width: 1.5,
-          },
-        },
-      };
-    }).filter((t): t is NonNullable<typeof t> => t !== null);
-  }, [filteredBiomarkers, audienceMode, viewMode, isDark, textColor]);
-
-  const layout = useMemo(() => {
-    const base = {
-      paper_bgcolor: bgColor,
-      plot_bgcolor: bgColor,
-      font: {
-        family: 'Inter, sans-serif',
-        color: textColor,
-        size: 12,
-      },
-      margin: { l: 16, r: 16, t: 24, b: 16 },
-      legend: {
-        orientation: 'h',
-        y: -0.05,
-        x: 0.5,
-        xanchor: 'center',
-        font: { size: 12, color: textColor },
-      },
-      hoverlabel: {
-        bgcolor: isDark ? '#0F1A30' : '#FFFFFF',
-        bordercolor: isDark ? '#334155' : '#CBD5E1',
-        font: { family: 'Inter, sans-serif', size: 12, color: textColor },
-      },
-    };
-
-    if (viewMode === '3d') {
-      return {
-        ...base,
-        scene: {
-          bgcolor: bgColor,
-          xaxis: {
-            title: { text: 'Trial & Lit Velocity', font: { size: 11, color: textColor } },
-            range: [40, 100],
-            gridcolor: gridColor,
-            zerolinecolor: gridColor,
-            color: textColor,
-          },
-          yaxis: {
-            title: { text: 'Pipeline Maturity', font: { size: 11, color: textColor } },
-            range: [40, 100],
-            gridcolor: gridColor,
-            zerolinecolor: gridColor,
-            color: textColor,
-          },
-          zaxis: {
-            title: { text: 'Regional Access', font: { size: 11, color: textColor } },
-            range: [40, 100],
-            gridcolor: gridColor,
-            zerolinecolor: gridColor,
-            color: textColor,
-          },
-          camera: {
-            eye: { x: 1.55, y: 1.55, z: 1.15 },
-          },
-        },
-      };
-    }
-
-    return {
-      ...base,
-      margin: { l: 55, r: 24, t: 28, b: 56 },
-      xaxis: {
-        title: { text: 'Trial & Literature Velocity (0–100)', font: { size: 12, color: textColor } },
-        range: [45, 102],
-        gridcolor: gridColor,
-        zerolinecolor: gridColor,
-        color: textColor,
-      },
-      yaxis: {
-        title: { text: 'Pipeline Maturity (0–100)', font: { size: 12, color: textColor } },
-        range: [45, 102],
-        gridcolor: gridColor,
-        zerolinecolor: gridColor,
-        color: textColor,
-      },
-      shapes: [
-        {
-          type: 'line',
-          x0: 75,
-          x1: 75,
-          y0: 45,
-          y1: 102,
-          line: { color: gridColor, width: 1.5, dash: 'dot' },
-        },
-        {
-          type: 'line',
-          x0: 45,
-          x1: 102,
-          y0: 75,
-          y1: 75,
-          line: { color: gridColor, width: 1.5, dash: 'dot' },
-        },
-      ],
-      annotations: [
-        {
-          x: 99,
-          y: 99,
-          xanchor: 'right',
-          yanchor: 'top',
-          text: 'High-Velocity · Phase 2/3 Ready',
-          showarrow: false,
-          font: { size: 11, color: isDark ? '#34D399' : '#047857' },
-        },
-      ],
-    };
-  }, [viewMode, textColor, gridColor, isDark]);
-
-  const handlePointClick = (point: PlotlyClickPoint) => {
-    if (typeof point.customdata === 'string') {
-      const found = biomarkerMap.get(point.customdata);
-      if (found) setSelectedBiomarker(found);
+  const toggleSort = (key: SortKey) => {
+    if (sortBy === key) {
+      setSortDesc((d) => !d);
+    } else {
+      setSortBy(key);
+      setSortDesc(true);
     }
   };
 
   return (
-    <section className="bio-glass-card rounded-2xl p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+    <section className="bio-glass-card rounded-2xl p-5 sm:p-6 border-t-4 border-t-[#116549]">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-50">
-              {viewMode === '3d'
-                ? '3D Spatial Biomarker Landscape'
-                : '2D Velocity vs. Maturity Quadrant'}
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-display text-xl font-bold text-[#0A2540]">
+              3D Clinical Evidence X–Y Graph
             </h2>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono-tabular font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/25">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono-tabular font-semibold bg-[#116549]/10 text-[#116549] border border-[#116549]/25">
               <MousePointerClick className="w-3 h-3" />
-              Click-to-Inspect
+              Click point or row to inspect
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            X: Velocity · Y: Pipeline Maturity · {viewMode === '3d' ? 'Z: Regional Access · ' : ''}
-            Bubble size = Active Trial Volume · Color = Therapeutic Stream
+          <p className="text-xs sm:text-sm text-[#5A6772] mt-1">
+            Mathematical X–Y coordinate line graph (X: Trial Velocity 0–100 · Y: Momentum Score 0–100) across {sortedRows.length} biomarkers.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl p-1 bg-slate-200/70 dark:bg-slate-900/80 border border-slate-300/70 dark:border-slate-700/70">
+        <div className="inline-flex rounded-xl p-1 bg-slate-100 border border-slate-200">
           <button
             type="button"
             onClick={() => setViewMode('3d')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              viewMode === '3d'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              viewMode === '3d' ? 'bg-[#116549] text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
-            <Box className="w-3.5 h-3.5" />
-            3D Spatial Cube
+            <LineChart className="w-3.5 h-3.5" />
+            3D X–Y Graph
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('2d')}
+            onClick={() => setViewMode('table')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              viewMode === '2d'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              viewMode === 'table' ? 'bg-[#116549] text-white shadow-sm' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
-            <Grid2X2 className="w-3.5 h-3.5" />
-            2D Quadrant View
+            <Table2 className="w-3.5 h-3.5" />
+            Table View
           </button>
         </div>
       </div>
 
-      {filteredBiomarkers.length === 0 ? (
-        <div className="h-[420px] flex items-center justify-center text-sm text-slate-600 dark:text-slate-400">
-          No biomarkers match the current filter scope.
+      {viewMode === '3d' ? (
+        <div>
+          <div className="h-[460px] w-full rounded-xl border border-[#CBD5E1] bg-white overflow-hidden relative">
+            <Canvas camera={{ position: [0.4, 0.3, 6.2], fov: 42 }} dpr={[1, 1.5]}>
+              <ambientLight intensity={0.95} />
+              <directionalLight position={[6, 10, 6]} intensity={1.15} />
+              <Suspense fallback={null}>
+                <MathXYGraph3DScene biomarkers={sortedRows} onSelect={setSelectedBiomarker} />
+              </Suspense>
+              <OrbitControls enablePan={false} minDistance={4} maxDistance={10} />
+            </Canvas>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-xs text-[#334155]">
+            {STREAM_LIST.map((s) => (
+              <span key={s.id} className="inline-flex items-center gap-1.5 font-medium">
+                <span
+                  className="w-3 h-1 rounded-full"
+                  style={{ backgroundColor: GRAPH_SERIES_COLORS[s.id] ?? s.darkAccent }}
+                />
+                {s.shortLabel}
+              </span>
+            ))}
+          </div>
         </div>
       ) : (
-        <PlotlyChart
-          data={traces}
-          layout={layout}
-          className="w-full h-[500px]"
-          onPointClick={handlePointClick}
-        />
+        <div className="overflow-x-auto rounded-xl border border-[#E3E8EF]">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b border-[#E3E8EF] text-[11px] font-semibold uppercase tracking-wider text-[#5A6772]">
+                <th className="py-3 px-4">Biomarker &amp; Indication</th>
+                <th className="py-3 px-3">Stream</th>
+                <th className="py-3 px-3">
+                  <button type="button" onClick={() => toggleSort('trials')} className="inline-flex items-center gap-1 hover:text-[#0A2540]">
+                    Trials <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+                <th className="py-3 px-3">
+                  <button type="button" onClick={() => toggleSort('velocity')} className="inline-flex items-center gap-1 hover:text-[#0A2540]">
+                    Velocity <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+                <th className="py-3 px-3">
+                  <button type="button" onClick={() => toggleSort('maturity')} className="inline-flex items-center gap-1 hover:text-[#0A2540]">
+                    Maturity <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+                <th className="py-3 px-3">
+                  <button type="button" onClick={() => toggleSort('access')} className="inline-flex items-center gap-1 hover:text-[#0A2540]">
+                    Access <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+                <th className="py-3 px-3">Pipeline (Pre→App)</th>
+                <th className="py-3 px-4 text-right">
+                  <button type="button" onClick={() => toggleSort('momentum')} className="inline-flex items-center gap-1 hover:text-[#0A2540]">
+                    Momentum <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E3E8EF] bg-white text-sm">
+              {sortedRows.map((b: ScoredBiomarker) => {
+                const streamMeta = STREAM_METADATA[b.stream];
+                const regionalTrials =
+                  targetRegion === 'Global'
+                    ? b.activeTrials
+                    : Math.round(b.activeTrials * ((b.regionalShares[targetRegion] ?? 0) / 100));
+
+                return (
+                  <tr
+                    key={b.id}
+                    onClick={() => setSelectedBiomarker(b)}
+                    className="hover:bg-emerald-50/40 cursor-pointer transition-colors"
+                  >
+                    <td className="py-3 px-4">
+                      <div className="font-semibold text-[#0A2540]">{b.clinicalName}</div>
+                      <div className="text-xs text-[#5A6772]">{b.indication}</div>
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                        style={{ backgroundColor: `${streamMeta.darkAccent}15`, color: streamMeta.lightText }}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: streamMeta.darkAccent }} />
+                        {streamMeta.shortLabel}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 font-mono-tabular font-semibold text-[#0A2540]">{regionalTrials}</td>
+                    <td className="py-3 px-3 font-mono-tabular text-xs text-[#334155]">{b.factors.velocity}</td>
+                    <td className="py-3 px-3 font-mono-tabular text-xs text-[#334155]">{b.factors.maturity}</td>
+                    <td className="py-3 px-3 font-mono-tabular text-xs text-[#334155]">{b.factors.regionalAccess}</td>
+                    <td className="py-3 px-3 font-mono-tabular text-[11px] text-[#334155] whitespace-nowrap">
+                      {b.pipelineStages.preclinical}/{b.pipelineStages.phase1}/{b.pipelineStages.phase2}/{b.pipelineStages.phase3}/{b.pipelineStages.approved}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-lg font-mono-tabular text-xs font-bold bg-[#116549] text-white">
+                        {b.momentumScore}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
-      {/* Quick legend chips */}
-      <div className="mt-3 pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
-        <div className="flex flex-wrap items-center gap-3">
-          {STREAM_LIST.map((s) => (
-            <span key={s.id} className="inline-flex items-center gap-1.5">
-              <span
-                className="w-2.5 h-2.5 rounded-full"
-                style={{ backgroundColor: STREAM_METADATA[s.id].darkAccent }}
-              />
-              <span>{s.shortLabel}</span>
-            </span>
-          ))}
+      {/* Therapeutic Area Leadership Comparison */}
+      <div className="mt-6 pt-5 border-t border-[#E3E8EF]">
+        <div className="mb-3">
+          <h3 className="font-display text-base font-bold text-[#0A2540]">
+            Therapeutic Area Leadership Comparison
+          </h3>
+          <p className="text-xs text-[#5A6772]">
+            Cross-stream ranking by average Momentum Score, active trial volume, Phase 3/Approved pipeline depth, and leading innovation driver.
+          </p>
         </div>
-        <span className="font-mono-tabular">
-          Showing {filteredBiomarkers.length} biomarkers · Drag to rotate 3D cube
-        </span>
+        <div className="overflow-x-auto rounded-xl border border-[#E3E8EF]">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-50 border-b border-[#E3E8EF] uppercase tracking-wider text-[10px] font-semibold text-[#5A6772]">
+                <th className="py-2.5 px-3">Rank &amp; Therapeutic Area</th>
+                <th className="py-2.5 px-3">Avg Momentum</th>
+                <th className="py-2.5 px-3">Active Trials</th>
+                <th className="py-2.5 px-3">Phase 3 / Approved</th>
+                <th className="py-2.5 px-3">Leading Driver</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E3E8EF] bg-white">
+              {leadershipRows.map((row, idx) => (
+                <tr key={row.stream.id} className="hover:bg-slate-50/70">
+                  <td className="py-2.5 px-3 font-semibold text-[#0A2540]">
+                    #{idx + 1} · {row.stream.label} ({row.count})
+                  </td>
+                  <td className="py-2.5 px-3 font-mono-tabular font-bold text-[#0B4D37]">
+                    {row.avgMomentum}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono-tabular text-[#334155]">
+                    {row.totalTrials}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono-tabular text-[#334155]">
+                    {row.lateStageDepth} trials
+                  </td>
+                  <td className="py-2.5 px-3">
+                    <span className="px-2 py-0.5 rounded bg-[#E3F3EB] text-[#0B4D37] font-semibold">
+                      {row.leadingDriver}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

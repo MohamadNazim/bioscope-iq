@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
   Box,
+  Download,
   FileSearch,
   Globe2,
   LayoutGrid,
-  MessageSquareText,
 } from 'lucide-react';
 import { HumanOrganExplorer } from './components/anatomy3d/HumanOrganExplorer';
 import { BiomarkerCube3D } from './components/charts/BiomarkerCube3D';
@@ -15,8 +15,8 @@ import { KPIRibbon } from './components/dashboard/KPIRibbon';
 import { ScopeBar } from './components/dashboard/ScopeBar';
 import { LiveSyncAuditDrawer } from './components/drawers/LiveSyncAuditDrawer';
 import { MomentumWeightDrawer } from './components/drawers/MomentumWeightDrawer';
-import { FreshnessBar } from './components/layout/FreshnessBar';
 import { Header } from './components/layout/Header';
+import { Background3DCanvas } from './components/layout/Background3DCanvas';
 import { GroundedQAAndBrief } from './components/research/GroundedQAAndBrief';
 import { ResearchFilesExplorer } from './components/research/ResearchFilesExplorer';
 import { SiteShortlist } from './components/research/SiteShortlist';
@@ -30,11 +30,11 @@ type ActiveTab =
   | 'qa-brief';
 
 const TABS: { id: ActiveTab; label: string; icon: typeof LayoutGrid }[] = [
-  { id: 'overview', label: 'Overview & Biomarkers', icon: LayoutGrid },
-  { id: 'spatial-3d', label: '3D Spatial Cube', icon: Box },
-  { id: 'global-earth', label: '3D Global Trials Earth & PGx', icon: Globe2 },
-  { id: 'research-sites', label: 'Research Files & Hospital Sites', icon: FileSearch },
-  { id: 'qa-brief', label: 'Grounded Q&A & Brief', icon: MessageSquareText },
+  { id: 'overview', label: 'Biomarkers', icon: LayoutGrid },
+  { id: 'spatial-3d', label: 'Evidence Graph', icon: Box },
+  { id: 'global-earth', label: 'Global Trials & PGx', icon: Globe2 },
+  { id: 'research-sites', label: 'Research & Sites', icon: FileSearch },
+  { id: 'qa-brief', label: 'Download Reports', icon: Download },
 ];
 
 function BioScopeWorkspace() {
@@ -46,54 +46,70 @@ function BioScopeWorkspace() {
       className="min-h-screen flex flex-col relative"
       style={{
         backgroundImage:
-          'radial-gradient(ellipse 80% 45% at 50% 0%, color-mix(in srgb, var(--stream-accent) 12%, transparent), transparent)',
+          'radial-gradient(ellipse 80% 45% at 50% 0%, color-mix(in srgb, var(--stream-accent) 10%, transparent), transparent)',
       }}
     >
-      <Header />
-      <FreshnessBar />
+      <Background3DCanvas />
+      <div className="relative z-10 flex-1 flex flex-col">
+        <Header />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <HumanOrganExplorer />
-        <ScopeBar />
-        <KPIRibbon />
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+        {/* Division 1: Anatomical Explorer */}
+        <section aria-label="Anatomical Explorer Division">
+          <HumanOrganExplorer />
+        </section>
 
-        {/* Tab Navigation */}
-        <nav
-          aria-label="BioScope IQ Intelligence Views"
-          className="bio-glass-card rounded-2xl p-1.5 flex flex-wrap gap-1.5"
+        {/* Division 2: Clinical Scope & Key Metrics */}
+        <section
+          id="clinical-stats-section"
+          aria-label="Clinical Scope and Metrics Division"
+          className="space-y-5 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 scroll-mt-20"
         >
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                  isActive
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800/80'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+          <ScopeBar />
+          <KPIRibbon />
+        </section>
 
-        {/* Active Tab Content */}
-        {activeTab === 'overview' && <BiomarkerGrid />}
-        {activeTab === 'spatial-3d' && <BiomarkerCube3D />}
-        {activeTab === 'global-earth' && <GlobalTrialsEarth3D />}
-        {activeTab === 'research-sites' && (
-          <div className="space-y-6">
-            <ResearchFilesExplorer />
-            <SiteShortlist />
+        {/* Division 3: Intelligence Workspace */}
+        <section aria-label="Intelligence Workspace Division" className="space-y-5 pt-4 border-t-2 border-[#0B4D37]/25">
+          <nav
+            aria-label="BioScope IQ Intelligence Views"
+            className="bg-white rounded-xl p-1.5 flex flex-wrap gap-1.5 border border-[#CBD5E1] shadow-sm"
+          >
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-[#0B4D37] text-white shadow-sm'
+                      : 'text-[#0A2540] hover:bg-emerald-50 hover:text-[#0B4D37]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Active Tab Content */}
+          <div key={activeTab} className="panel-animate">
+            {activeTab === 'overview' && <BiomarkerGrid />}
+            {activeTab === 'spatial-3d' && <BiomarkerCube3D />}
+            {activeTab === 'global-earth' && <GlobalTrialsEarth3D />}
+            {activeTab === 'research-sites' && (
+              <div className="space-y-6">
+                <ResearchFilesExplorer />
+                <SiteShortlist />
+              </div>
+            )}
+            {activeTab === 'qa-brief' && <GroundedQAAndBrief />}
           </div>
-        )}
-        {activeTab === 'qa-brief' && <GroundedQAAndBrief />}
+        </section>
       </main>
 
       <BiomarkerModal />
@@ -102,6 +118,7 @@ function BioScopeWorkspace() {
         onClose={() => setIsMomentumDrawerOpen(false)}
       />
       <LiveSyncAuditDrawer />
+      </div>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { DEFAULT_MOMENTUM_WEIGHTS, computeMomentumScore } from '../services/scor
 import {
   AudienceMode,
   Biomarker,
+  EnablingDriver,
   MomentumWeights,
   ResearchFileRecord,
   TargetRegion,
@@ -48,6 +49,8 @@ interface BioScopeContextValue {
   setSelectedSubDomain: (subDomain: string) => void;
   selectedIndication: string;
   setSelectedIndication: (indication: string) => void;
+  selectedDriver: EnablingDriver | 'all';
+  setSelectedDriver: (driver: EnablingDriver | 'all') => void;
   targetRegion: TargetRegion;
   setTargetRegion: (region: TargetRegion) => void;
   excludeStaleUnknown: boolean;
@@ -73,11 +76,12 @@ interface BioScopeContextValue {
 const BioScopeContext = createContext<BioScopeContextValue | null>(null);
 
 export function BioScopeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>('dark');
+  const [theme] = useState<ThemeMode>('light');
   const [audienceMode, setAudienceMode] = useState<AudienceMode>('clinical');
   const [selectedStream, setSelectedStreamState] = useState<TherapeuticStreamId | 'all'>('all');
   const [selectedSubDomain, setSelectedSubDomainState] = useState<string>('all');
   const [selectedIndication, setSelectedIndication] = useState<string>('all');
+  const [selectedDriver, setSelectedDriver] = useState<EnablingDriver | 'all'>('all');
   const [targetRegion, setTargetRegion] = useState<TargetRegion>('Global');
   const [excludeStaleUnknown, setExcludeStaleUnknown] = useState<boolean>(true);
   const [weights, setWeights] = useState<MomentumWeights>(DEFAULT_MOMENTUM_WEIGHTS);
@@ -108,13 +112,8 @@ export function BioScopeProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [theme]);
+    document.documentElement.classList.remove('dark');
+  }, []);
 
   useEffect(() => {
     const accent =
@@ -135,13 +134,14 @@ export function BioScopeProvider({ children }: { children: React.ReactNode }) {
     setSelectedIndication('all');
   };
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  const toggleTheme = () => {};
 
   const filteredBiomarkers = useMemo<ScoredBiomarker[]>(() => {
     return CURATED_BIOMARKERS.filter((b) => {
       if (selectedStream !== 'all' && b.stream !== selectedStream) return false;
       if (selectedSubDomain !== 'all' && b.subDomain !== selectedSubDomain) return false;
       if (selectedIndication !== 'all' && b.indication !== selectedIndication) return false;
+      if (selectedDriver !== 'all' && !b.enablingDrivers.includes(selectedDriver)) return false;
       return true;
     })
       .map((b) => ({
@@ -149,7 +149,7 @@ export function BioScopeProvider({ children }: { children: React.ReactNode }) {
         momentumScore: computeMomentumScore(b, weights),
       }))
       .sort((a, b) => b.momentumScore - a.momentumScore);
-  }, [selectedStream, selectedSubDomain, selectedIndication, weights]);
+  }, [selectedStream, selectedSubDomain, selectedIndication, selectedDriver, weights]);
 
   const allResearchFiles = useMemo(() => {
     const seen = new Set<string>();
@@ -281,6 +281,8 @@ export function BioScopeProvider({ children }: { children: React.ReactNode }) {
         setSelectedSubDomain,
         selectedIndication,
         setSelectedIndication,
+        selectedDriver,
+        setSelectedDriver,
         targetRegion,
         setTargetRegion,
         excludeStaleUnknown,

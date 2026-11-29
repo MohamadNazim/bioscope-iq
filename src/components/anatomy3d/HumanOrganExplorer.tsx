@@ -1,8 +1,9 @@
-import { Suspense, useState } from 'react';
-import { useGLTF } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
-import { Activity, RotateCcw, Sparkles } from 'lucide-react';
+import { Suspense, useMemo, useRef, useState } from 'react';
+import { Environment, useGLTF } from '@react-three/drei';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import { Activity, ArrowDown, RotateCcw } from 'lucide-react';
+import * as THREE from 'three';
 import { STREAM_LIST, STREAM_METADATA } from '../../data/streams';
 import { useBioScope } from '../../store/BioScopeContext';
 import { TherapeuticStreamId } from '../../types/biomarker';
@@ -17,6 +18,50 @@ import { WebGLErrorBoundary } from './WebGLErrorBoundary';
 function CustomAnatomyGltf() {
   const gltf = useGLTF(CUSTOM_ANATOMY_GLB_PATH);
   return <primitive object={gltf.scene} scale={1} position={[0, -0.2, 0]} />;
+}
+
+function AmbientMedicalGraphics({ accentColor }: { accentColor: string }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const nodes = useMemo(
+    () => [
+      { pos: [-1.8, 1.3, -1.6] as [number, number, number], r: 0.14 },
+      { pos: [1.9, 1.1, -1.8] as [number, number, number], r: 0.18 },
+      { pos: [-1.6, -0.8, -1.5] as [number, number, number], r: 0.12 },
+      { pos: [1.7, -0.9, -1.7] as [number, number, number], r: 0.15 },
+      { pos: [0.2, 1.8, -2.2] as [number, number, number], r: 0.11 },
+      { pos: [-0.9, 0.2, -2.0] as [number, number, number], r: 0.09 },
+      { pos: [1.2, 0.3, -2.1] as [number, number, number], r: 0.10 },
+    ],
+    []
+  );
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    groupRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.15) * 0.12;
+    groupRef.current.position.y = Math.sin(clock.getElapsedTime() * 0.4) * 0.06;
+  });
+
+  return (
+    <group ref={groupRef}>
+      {nodes.map((n, idx) => (
+        <mesh key={idx} position={n.pos}>
+          <sphereGeometry args={[n.r, 24, 20]} />
+          <meshPhysicalMaterial
+            color={idx % 2 === 0 ? '#BAE6FD' : accentColor}
+            transparent
+            opacity={0.22}
+            roughness={0.2}
+            clearcoat={0.8}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.2, -2.1]} rotation={[0.4, 0.2, 0.3]}>
+        <torusGeometry args={[1.65, 0.008, 10, 64]} />
+        <meshBasicMaterial color="#94A3B8" transparent opacity={0.18} depthWrite={false} />
+      </mesh>
+    </group>
+  );
 }
 
 export function HumanOrganExplorer() {
@@ -46,51 +91,60 @@ export function HumanOrganExplorer() {
   return (
     <section
       aria-label="3D Interactive Human Organ Explorer"
-      className="bio-glass-card relative overflow-hidden rounded-3xl p-4 sm:p-6"
+      className="relative min-h-[calc(100vh-8.5rem)] flex items-center py-4 lg:py-6"
     >
-      {/* Ambient Radial Glow Synced to Active Therapeutic Stream */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-all duration-500"
-        style={{
-          background: isDark
-            ? `radial-gradient(circle at 62% 48%, ${activeAccent}22 0%, transparent 62%)`
-            : `radial-gradient(circle at 62% 48%, ${activeAccent}14 0%, transparent 62%)`,
-        }}
-      />
-
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        {/* Left Info & Quick Stream Controls */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border border-slate-300/60 dark:border-slate-700/80 bg-white/70 dark:bg-slate-900/70">
-            <Sparkles className="w-3.5 h-3.5" style={{ color: activeAccent }} />
-            <span>Interactive 3D Precision Anatomy</span>
-            {hasCustomModel && (
-              <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-                GLB Active
-              </span>
-            )}
-          </div>
-
-          <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-50 leading-tight">
-              {activeOrgan
-                ? activeOrgan.name
-                : 'Whole-Body Clinical Biomarker Atlas'}
+      <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Left Hero Typography, Stream Controls & Primary Explore Stats CTA */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="space-y-4">
+            <h2 className="font-display text-4xl sm:text-5xl lg:text-[3.4rem] font-bold text-[#002B49] dark:text-slate-50 leading-[1.08] tracking-tight">
+              {activeOrgan ? (
+                activeOrgan.name
+              ) : (
+                <>
+                  Clinical{' '}
+                  <span className="text-[#007BC2] dark:text-blue-400">
+                    Biomarker Atlas
+                  </span>
+                </>
+              )}
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-base sm:text-lg text-[#334155] dark:text-slate-300 leading-relaxed max-w-xl">
               {activeOrgan
-                ? audienceMode === 'simple'
-                  ? `${activeOrgan.simpleSubtitle} — showing ${filteredBiomarkers.length} curated biomarkers in this system.`
-                  : `${activeOrgan.clinicalSubtitle} — platform filtered to ${filteredBiomarkers.length} active biomarkers.`
-                : audienceMode === 'simple'
-                  ? 'Hover any glowing organ to preview active trials and top tests. Click an organ to zoom in and explore biomarkers for that body system.'
-                  : 'Hover any anatomical assembly for live trial telemetry and top Momentum biomarkers. Click an organ to fly the camera and isolate its therapeutic stream.'}
+                ? `${activeOrgan.clinicalSubtitle} — filtered to ${filteredBiomarkers.length} active biomarkers.`
+                : 'Select an anatomical system to inspect active clinical trials, Momentum scores, and curated research biomarkers.'}
             </p>
           </div>
 
+          {/* Primary CTA: Explore Stats */}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                document
+                  .getElementById('clinical-stats-section')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl text-base font-bold bg-[#007BC2] hover:bg-[#005A9C] text-white shadow-lg shadow-[#007BC2]/25 transition-all hover:-translate-y-0.5 cursor-pointer"
+            >
+              <span>Explore Stats</span>
+              <ArrowDown className="w-5 h-5" />
+            </button>
+
+            {selectedStream !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setSelectedStream('all')}
+                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:opacity-90 transition-opacity shadow-sm"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Reset Body
+              </button>
+            )}
+          </div>
+
           {/* 5-Organ Stream Pills */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5 pt-1">
             {STREAM_LIST.map((stream) => {
               const isSelected = selectedStream === stream.id;
               return (
@@ -129,52 +183,43 @@ export function HumanOrganExplorer() {
             })}
           </div>
 
-          {/* Reset Full Body View + Sync Status */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            {selectedStream !== 'all' && (
-              <button
-                type="button"
-                onClick={() => setSelectedStream('all')}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 transition-opacity shadow-sm"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset Full Body View
-              </button>
-            )}
-
-            {isSyncing && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-mono-tabular font-semibold text-blue-600 dark:text-blue-400">
-                <Activity className="w-3.5 h-3.5 animate-pulse" />
-                Volumetric Registry Scan Active...
-              </span>
-            )}
-          </div>
+          {isSyncing && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono-tabular font-semibold text-[#007BC2] dark:text-blue-400">
+              <Activity className="w-3.5 h-3.5 animate-pulse" />
+              Registry Scan Active...
+            </span>
+          )}
         </div>
 
-        {/* Right 3D Canvas Viewport */}
-        <div className="lg:col-span-7 relative h-[390px] sm:h-[440px] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800/80 bg-slate-950/[0.03] dark:bg-[#030712]/80">
+        {/* Right 3D Frameless Screen Viewport */}
+        <div className="lg:col-span-6 relative h-[480px] sm:h-[580px]">
           <WebGLErrorBoundary
             selectedStream={selectedStream}
             onSelectStream={setSelectedStream}
           >
             <Canvas
               dpr={[1, 1.5]}
-              camera={{ position: [0, 0.25, 5.15], fov: 42, near: 0.1, far: 40 }}
+              camera={{ position: [0, 0.2, 5.8], fov: 40, near: 0.1, far: 40 }}
               gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
             >
-              <ambientLight intensity={isDark ? 0.45 : 0.75} />
-              <directionalLight position={[4, 6, 4]} intensity={isDark ? 1.1 : 1.35} />
+              <hemisphereLight
+                args={[isDark ? '#E2E8F0' : '#FFFFFF', isDark ? '#0F172A' : '#CBD5E1', isDark ? 0.65 : 0.9]}
+              />
+              <directionalLight position={[4, 6, 4]} intensity={isDark ? 1.4 : 1.5} castShadow />
+              <directionalLight position={[-4, 3, -3]} intensity={isDark ? 0.75 : 0.6} color="#cbd5e1" />
               <pointLight
                 position={[-3, 2, 3]}
-                intensity={isDark ? 1.4 : 0.8}
+                intensity={isDark ? 0.5 : 0.35}
                 color={activeAccent}
               />
 
               <Suspense fallback={null}>
+                <Environment preset="studio" environmentIntensity={0.45} />
+                <AmbientMedicalGraphics accentColor={activeAccent} />
                 {hasCustomModel ? (
                   <CustomAnatomyGltf />
                 ) : (
-                  <HolographicBody accentColor={activeAccent} isDark={isDark} />
+                  <HolographicBody accentColor={activeAccent} isDark={isDark} showLabels />
                 )}
 
                 <OrganAssemblies
@@ -185,6 +230,7 @@ export function HumanOrganExplorer() {
                   weights={weights}
                   audienceMode={audienceMode}
                   isDark={isDark}
+                  showLabels
                 />
 
                 <SyncScanWave active={isSyncing} accentColor={activeAccent} />
@@ -194,18 +240,17 @@ export function HumanOrganExplorer() {
 
               <EffectComposer multisampling={0}>
                 <Bloom
-                  intensity={isDark ? 0.65 : 0.3}
-                  luminanceThreshold={0.55}
+                  intensity={isDark ? 0.22 : 0.08}
+                  luminanceThreshold={0.78}
                   luminanceSmoothing={0.35}
                   mipmapBlur
                 />
-                <Vignette eskil={false} offset={0.22} darkness={isDark ? 0.48 : 0.16} />
               </EffectComposer>
             </Canvas>
           </WebGLErrorBoundary>
 
-          {/* Subtle Bottom-Right Interaction Hint */}
-          <div className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-lg text-[10px] font-mono-tabular bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70 backdrop-blur-md">
+          {/* Subtle Interaction Hint */}
+          <div className="pointer-events-none absolute bottom-2 right-2 px-2.5 py-1 text-[10px] font-mono-tabular text-slate-500 dark:text-slate-400">
             Drag to orbit · Scroll to zoom · Click organ to focus
           </div>
         </div>

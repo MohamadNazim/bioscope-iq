@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   Brain,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Dna,
   Droplets,
+  Info,
   Microscope,
   Sparkles,
   Watch,
@@ -32,9 +36,9 @@ function ModalityIcon({ type, color }: { type: ModalityIconType; color: string }
 }
 
 export function BiomarkerGrid() {
+  const [showMethodology, setShowMethodology] = useState(false);
   const {
     filteredBiomarkers,
-    audienceMode,
     theme,
     targetRegion,
     setSelectedBiomarker,
@@ -54,8 +58,33 @@ export function BiomarkerGrid() {
   }
 
   return (
-    <section aria-label="Emerging Biomarker Cards Grid">
-      <div className="flex items-center justify-between mb-4">
+    <section aria-label="Emerging Biomarker Cards Grid" className="space-y-4">
+      {/* Single-line Collapsible Identification & Scoring Methodology Bar */}
+      <div className="rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-xs">
+        <button
+          type="button"
+          onClick={() => setShowMethodology((v) => !v)}
+          className="w-full flex items-center justify-between gap-2 text-left font-semibold text-[#0A2540]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Info className="w-3.5 h-3.5 text-[#0B4D37]" />
+            Identification &amp; Scoring Methodology
+          </span>
+          {showMethodology ? (
+            <ChevronUp className="w-4 h-4 text-[#5A6772]" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[#5A6772]" />
+          )}
+        </button>
+        {showMethodology && (
+          <p className="mt-2 pt-2 border-t border-[#E3E8EF] text-[#334155] leading-relaxed">
+            <strong>5-Factor Momentum Score (0–100):</strong> 30% Trial &amp; Lit Velocity · 25% Pipeline Maturity · 20% Multi-Indication Scalability · 15% Regulatory Pull · 10% Regional Access.{' '}
+            <strong>Hygiene Rules:</strong> Biomarkers with &lt;5 active trials are flagged as <em>Low Evidence</em>, and trials with &gt;24 months <em>UNKNOWN</em> status are isolated.
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between">
         <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-50">
           Emerging Clinical Biomarkers{' '}
           <span className="font-mono-tabular text-sm font-semibold text-slate-600 dark:text-slate-400">
@@ -81,11 +110,7 @@ export function BiomarkerGrid() {
             <article
               key={biomarker.id}
               onClick={() => setSelectedBiomarker(biomarker)}
-              className="bio-glass-card rounded-2xl p-5 flex flex-col justify-between cursor-pointer transition-all hover:-translate-y-0.5 hover:border-slate-400/50 dark:hover:border-slate-500/50"
-              style={{
-                borderTopWidth: '3px',
-                borderTopColor: streamMeta.darkAccent,
-              }}
+              className="rounded-2xl p-5 flex flex-col justify-between cursor-pointer transition-all bg-[#E3F3EB] border border-[#95CEB3] border-l-4 border-l-[#0B4D37] shadow-sm hover:-translate-y-0.5 hover:bg-[#D7EEE3] hover:border-[#0B4D37] hover:shadow-md"
             >
               <div>
                 {/* Top badges row */}
@@ -116,7 +141,7 @@ export function BiomarkerGrid() {
                 </div>
 
                 {/* Title + Modality Icon */}
-                <div className="flex items-start gap-3 mb-2.5">
+                <div className="flex items-start gap-3 mb-3">
                   <div
                     className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
                     style={{ backgroundColor: badgeBg }}
@@ -126,85 +151,42 @@ export function BiomarkerGrid() {
                       color={streamMeta.darkAccent}
                     />
                   </div>
-                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-50 leading-snug">
-                    {audienceMode === 'simple'
-                      ? biomarker.simpleName
-                      : biomarker.clinicalName}
+                  <h3 className="font-display text-base font-bold text-[#0A2540] leading-snug">
+                    {biomarker.clinicalName}
                   </h3>
                 </div>
 
-                {/* Description */}
-                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-3">
-                  {audienceMode === 'simple'
-                    ? biomarker.simpleSummary
-                    : biomarker.clinicalSummary}
-                </p>
-
-                {/* Mode-specific details */}
-                {audienceMode === 'simple' ? (
-                  <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-500/15 text-teal-800 dark:text-teal-300 border border-teal-500/30">
-                      Patient Ease: {biomarker.patientEase}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="mb-3 space-y-1.5 rounded-xl p-3 bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 text-xs">
-                    <div>
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        Assay:{' '}
-                      </span>
-                      <span className="text-slate-600 dark:text-slate-400">
-                        {biomarker.assayPlatform}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        Cutoff:{' '}
-                      </span>
-                      <span className="font-mono-tabular text-slate-600 dark:text-slate-400">
-                        {biomarker.cutoffContext}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        Regulatory:{' '}
-                      </span>
-                      <span className="text-slate-600 dark:text-slate-400">
-                        {biomarker.regulatoryStatus}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Alerts & Metrics */}
+                {/* Compact Metrics */}
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="font-mono-tabular text-xs font-semibold px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
-                    {biomarker.activeTrials} active trials
-                  </span>
-                  <span className="font-mono-tabular text-xs font-semibold px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
-                    {targetRegion}: {regionalShare}%
+                  <span className="font-mono-tabular text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-[#0A2540]">
+                    {targetRegion === 'Global'
+                      ? biomarker.activeTrials
+                      : Math.round(biomarker.activeTrials * (regionalShare / 100))}{' '}
+                    trials
                   </span>
                   {lowEvidence && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500/15 text-rose-700 border border-rose-500/30">
                       <AlertTriangle className="w-3 h-3" />
-                      Low Evidence (&lt;5 active trials)
+                      Low Evidence
                     </span>
                   )}
                   {bridgingAlert && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/15 text-amber-800 border border-amber-500/30">
                       Bridging Alert
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Mandatory JetBrains Mono Footer Stamp */}
-              <footer className="pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[11px] font-mono-tabular text-slate-600 dark:text-slate-400">
-                <span className="inline-flex items-center gap-1">
+              {/* Clean Click-to-Inspect Footer */}
+              <footer className="pt-3 border-t border-[#E3E8EF] flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[#5A6772]">
                   <Clock className="w-3 h-3" />
-                  Data Updated: {biomarker.dataUpdatedAt}
+                  {biomarker.dataUpdatedAt}
                 </span>
-                <span>{biomarker.sourceCount} sources</span>
+                <span className="font-semibold text-[#0B4D37]">
+                  Inspect details →
+                </span>
               </footer>
             </article>
           );

@@ -6,10 +6,10 @@ export const STREAM_METADATA: Record<TherapeuticStreamId, StreamMeta> = {
     label: 'Oncology',
     shortLabel: 'Oncology',
     organLabel: 'Lungs & Tumor Microenvironment',
-    darkAccent: '#3B82F6',
-    lightText: '#1D4ED8',
-    badgeBgDark: 'rgba(59, 130, 246, 0.16)',
-    badgeBgLight: 'rgba(29, 78, 216, 0.10)',
+    darkAccent: '#0066B2',
+    lightText: '#0066B2',
+    badgeBgDark: 'rgba(0, 102, 178, 0.12)',
+    badgeBgLight: 'rgba(0, 102, 178, 0.08)',
     subDomains: [
       {
         id: 'solid-tumors',
@@ -28,10 +28,10 @@ export const STREAM_METADATA: Record<TherapeuticStreamId, StreamMeta> = {
     label: 'Neurology & CNS',
     shortLabel: 'Neurology',
     organLabel: 'Brain & Neural Pathways',
-    darkAccent: '#A855F7',
-    lightText: '#7E22CE',
-    badgeBgDark: 'rgba(168, 85, 247, 0.16)',
-    badgeBgLight: 'rgba(126, 34, 206, 0.10)',
+    darkAccent: '#1E3A5F',
+    lightText: '#1E3A5F',
+    badgeBgDark: 'rgba(30, 58, 95, 0.12)',
+    badgeBgLight: 'rgba(30, 58, 95, 0.08)',
     subDomains: [
       {
         id: 'neurodegenerative',
@@ -50,10 +50,10 @@ export const STREAM_METADATA: Record<TherapeuticStreamId, StreamMeta> = {
     label: 'Cardiometabolic',
     shortLabel: 'Cardiometabolic',
     organLabel: 'Heart, Vascular & Liver Axis',
-    darkAccent: '#14B8A6',
+    darkAccent: '#0F766E',
     lightText: '#0F766E',
-    badgeBgDark: 'rgba(20, 184, 166, 0.16)',
-    badgeBgLight: 'rgba(15, 118, 110, 0.10)',
+    badgeBgDark: 'rgba(15, 118, 110, 0.12)',
+    badgeBgLight: 'rgba(15, 118, 110, 0.08)',
     subDomains: [
       {
         id: 'hepatic-metabolic',
@@ -67,10 +67,10 @@ export const STREAM_METADATA: Record<TherapeuticStreamId, StreamMeta> = {
     label: 'Immunology & Autoimmune',
     shortLabel: 'Immunology',
     organLabel: 'Lymphatic & Immune Network',
-    darkAccent: '#F43F5E',
-    lightText: '#BE123C',
-    badgeBgDark: 'rgba(244, 63, 94, 0.16)',
-    badgeBgLight: 'rgba(190, 18, 60, 0.10)',
+    darkAccent: '#0369A1',
+    lightText: '#0369A1',
+    badgeBgDark: 'rgba(3, 105, 161, 0.12)',
+    badgeBgLight: 'rgba(3, 105, 161, 0.08)',
     subDomains: [
       {
         id: 'systemic-autoimmune',
@@ -89,10 +89,10 @@ export const STREAM_METADATA: Record<TherapeuticStreamId, StreamMeta> = {
     label: 'Rare & Genetic',
     shortLabel: 'Rare & Genetic',
     organLabel: 'DNA Double-Helix Spine',
-    darkAccent: '#10B981',
-    lightText: '#047857',
-    badgeBgDark: 'rgba(16, 185, 129, 0.16)',
-    badgeBgLight: 'rgba(4, 120, 87, 0.10)',
+    darkAccent: '#475569',
+    lightText: '#334155',
+    badgeBgDark: 'rgba(71, 85, 105, 0.12)',
+    badgeBgLight: 'rgba(71, 85, 105, 0.08)',
     subDomains: [
       {
         id: 'gene-therapy',
