@@ -659,10 +659,31 @@ export function OrganAssemblies({
   isDark,
   showLabels = true,
 }: OrganAssembliesProps) {
+  const hoverOutTimerRef = useRef<number | null>(null);
+
+  const handlePointerOver = (streamId: TherapeuticStreamId) => {
+    if (hoverOutTimerRef.current) {
+      window.clearTimeout(hoverOutTimerRef.current);
+      hoverOutTimerRef.current = null;
+    }
+    onHoverStream(streamId);
+  };
+
+  const handlePointerOut = () => {
+    if (hoverOutTimerRef.current) {
+      window.clearTimeout(hoverOutTimerRef.current);
+    }
+    hoverOutTimerRef.current = window.setTimeout(() => {
+      onHoverStream(null);
+      hoverOutTimerRef.current = null;
+    }, 240);
+  };
+
   useEffect(() => {
     document.body.style.cursor = hoveredStream ? 'pointer' : 'auto';
     return () => {
       document.body.style.cursor = 'auto';
+      if (hoverOutTimerRef.current) window.clearTimeout(hoverOutTimerRef.current);
     };
   }, [hoveredStream]);
 
@@ -698,14 +719,18 @@ export function OrganAssemblies({
             position={organ.position}
             onPointerOver={(e: ThreeEvent<PointerEvent>) => {
               e.stopPropagation();
-              onHoverStream(organ.streamId);
+              handlePointerOver(organ.streamId);
             }}
             onPointerOut={(e: ThreeEvent<PointerEvent>) => {
               e.stopPropagation();
-              onHoverStream(null);
+              handlePointerOut();
             }}
             onClick={(e: ThreeEvent<MouseEvent>) => {
               e.stopPropagation();
+              if (hoverOutTimerRef.current) {
+                window.clearTimeout(hoverOutTimerRef.current);
+                hoverOutTimerRef.current = null;
+              }
               onSelectStream(organ.streamId);
             }}
           >
@@ -751,7 +776,7 @@ export function OrganAssemblies({
               <Html
                 position={organ.calloutOffset}
                 center
-                distanceFactor={4.6}
+                zIndexRange={[50, 0]}
                 style={{ pointerEvents: 'auto' }}
               >
                 <div

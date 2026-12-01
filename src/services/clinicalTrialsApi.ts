@@ -81,6 +81,33 @@ export async function fetchClinicalTrialsVersion(): Promise<CtVersionResult> {
   }
 }
 
+export async function fetchBiomarkerLiveRecentDelta(
+  queryTerm: string,
+  sinceDateIso = '2026-11-28'
+): Promise<{
+  ok: boolean;
+  recentCount: number;
+}> {
+  const encodedTerm = encodeURIComponent(queryTerm);
+  const endpoint = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodedTerm}&filter.overallStatus=RECRUITING,ACTIVE_NOT_RECRUITING&filter.advanced=AREA[LastUpdatePostDate]RANGE[${sinceDateIso},MAX]&pageSize=1&countTotal=true&format=json`;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const res = await fetch(endpoint, { signal: controller.signal });
+    if (!res.ok) return { ok: false, recentCount: 0 };
+    const data = (await res.json()) as { totalCount?: number };
+    return {
+      ok: typeof data.totalCount === 'number',
+      recentCount: Math.min(12, data.totalCount ?? 0), // Cap daily/recent delta to realistic new postings
+    };
+  } catch {
+    return { ok: false, recentCount: 0 };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export interface CtStudiesResult {
   ok: boolean;
   records: ResearchFileRecord[];

@@ -104,7 +104,9 @@ function MathXYGraph3DScene({
 
               return (
                 <group key={b.id} position={pos}>
+                  {/* Invisible larger hit-sphere for smooth, non-sensitive touch/hover */}
                   <mesh
+                    visible={false}
                     onPointerOver={(e) => {
                       e.stopPropagation();
                       setHoveredId(b.id);
@@ -119,8 +121,12 @@ function MathXYGraph3DScene({
                       e.stopPropagation();
                       onSelect(b);
                     }}
-                    scale={isHovered ? 1.55 : 1}
                   >
+                    <sphereGeometry args={[0.09, 12, 12]} />
+                    <meshBasicMaterial transparent opacity={0} />
+                  </mesh>
+
+                  <mesh scale={isHovered ? 1.55 : 1}>
                     <sphereGeometry args={[0.048, 20, 16]} />
                     <meshStandardMaterial
                       color={seriesColor}

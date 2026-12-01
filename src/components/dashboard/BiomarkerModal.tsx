@@ -171,10 +171,15 @@ export function BiomarkerModal() {
             </div>
             <div className="flex flex-wrap justify-between gap-2">
               <span className="font-semibold text-slate-700 dark:text-slate-300">Lead Trial:</span>
-              <span className="font-mono-tabular inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold">
+              <a
+                href={`https://clinicaltrials.gov/study/${selectedBiomarker.keyLeadTrial}`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono-tabular inline-flex items-center gap-1 text-[#0B4D37] hover:underline font-semibold"
+              >
                 {selectedBiomarker.keyLeadTrial}
                 <ExternalLink className="w-3 h-3" />
-              </span>
+              </a>
             </div>
           </div>
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Box,
+  CalendarClock,
   Download,
   FileSearch,
   Globe2,
@@ -11,6 +12,7 @@ import { BiomarkerCube3D } from './components/charts/BiomarkerCube3D';
 import { GlobalTrialsEarth3D } from './components/charts/GlobalTrialsEarth3D';
 import { BiomarkerGrid } from './components/dashboard/BiomarkerGrid';
 import { BiomarkerModal } from './components/dashboard/BiomarkerModal';
+import { DailyUpdatesTracker } from './components/dashboard/DailyUpdatesTracker';
 import { KPIRibbon } from './components/dashboard/KPIRibbon';
 import { ScopeBar } from './components/dashboard/ScopeBar';
 import { LiveSyncAuditDrawer } from './components/drawers/LiveSyncAuditDrawer';
@@ -24,6 +26,7 @@ import { BioScopeProvider, useBioScope } from './store/BioScopeContext';
 
 type ActiveTab =
   | 'overview'
+  | 'daily-updates'
   | 'spatial-3d'
   | 'global-earth'
   | 'research-sites'
@@ -34,12 +37,13 @@ const TABS: { id: ActiveTab; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'spatial-3d', label: 'Evidence Graph', icon: Box },
   { id: 'global-earth', label: 'Global Trials & PGx', icon: Globe2 },
   { id: 'research-sites', label: 'Research & Sites', icon: FileSearch },
+  { id: 'daily-updates', label: 'Daily Updates', icon: CalendarClock },
   { id: 'qa-brief', label: 'Download Reports', icon: Download },
 ];
 
 function BioScopeWorkspace() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
-  const { isMomentumDrawerOpen, setIsMomentumDrawerOpen } = useBioScope();
+  const { isMomentumDrawerOpen, setIsMomentumDrawerOpen, dailyChangedCount } = useBioScope();
 
   return (
     <div
@@ -91,6 +95,17 @@ function BioScopeWorkspace() {
                 >
                   <Icon className="w-4 h-4" />
                   <span>{tab.label}</span>
+                  {tab.id === 'daily-updates' && dailyChangedCount > 0 && (
+                    <span
+                      className={`font-mono-tabular text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[#E3F3EB] text-[#0B4D37]'
+                      }`}
+                    >
+                      {dailyChangedCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -99,6 +114,7 @@ function BioScopeWorkspace() {
           {/* Active Tab Content */}
           <div key={activeTab} className="panel-animate">
             {activeTab === 'overview' && <BiomarkerGrid />}
+            {activeTab === 'daily-updates' && <DailyUpdatesTracker />}
             {activeTab === 'spatial-3d' && <BiomarkerCube3D />}
             {activeTab === 'global-earth' && <GlobalTrialsEarth3D />}
             {activeTab === 'research-sites' && (

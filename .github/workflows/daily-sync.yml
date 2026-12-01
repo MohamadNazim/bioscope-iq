@@ -1,0 +1,36 @@
+name: Daily Biomarker & Trial Sync
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Runs daily at 00:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync live ClinicalTrials.gov v2 data
+        run: node scripts/sync-daily-data.mjs
+
+      - name: Commit and push updated biomarker data
+        run: |
+          git config user.name "BioScope IQ Bot"
+          git config user.email "bioscope-iq-bot@users.noreply.github.com"
+          if [[ -n "$(git status --porcelain src/data/biomarkers.ts)" ]]; then
+            git add src/data/biomarkers.ts
+            git commit -m "chore(data): daily automated ClinicalTrials.gov biomarker sync"
+            git push
+          else
+            echo "No changes to commit."
+          fi
